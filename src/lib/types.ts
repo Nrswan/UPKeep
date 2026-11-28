@@ -1,5 +1,8 @@
 export type AssetKind = 'home' | 'vehicle';
 
+/** What makes a vehicle go. Decides which starter tasks fit. */
+export type Power = 'gas' | 'diesel' | 'hybrid' | 'plugin' | 'electric';
+
 export type Asset = {
   id: string;
   kind: AssetKind;
@@ -9,6 +12,8 @@ export type Asset = {
   year?: number;
   make?: string;
   model?: string;
+  /** Vehicles only. Blank on vehicles added before this was asked. */
+  power?: Power;
   /** File name of a photo saved by lib/photos.ts. */
   photo?: string;
   /** Handy facts, such as where the water shutoff is or the tire size. */

@@ -17,6 +17,7 @@ import type {
   HomeDoc,
   InventoryItem,
   Member,
+  Power,
   Policy,
   ProJob,
   Purchase,
@@ -87,12 +88,13 @@ type State = {
     year?: number;
     make?: string;
     model?: string;
+    power?: Power;
     photo?: string;
     presets: Preset[];
     /** Homes only. Each one is created along with its upkeep tasks. */
     appliances?: { category: string; option: string }[];
   }) => string;
-  updateAsset: (id: string, patch: Partial<Pick<Asset, 'name' | 'mileage' | 'photo' | 'year' | 'make' | 'model' | 'facts' | 'rental'>>) => void;
+  updateAsset: (id: string, patch: Partial<Pick<Asset, 'name' | 'mileage' | 'photo' | 'year' | 'make' | 'model' | 'power' | 'facts' | 'rental'>>) => void;
   removeAsset: (id: string) => void;
 
   addTask: (input: Omit<Task, 'id' | 'startAt' | 'startMiles'>) => string;
@@ -197,12 +199,12 @@ export const useStore = create<State>()(
       ...defaults,
       hydrated: false,
 
-      addAsset: ({ kind, name, mileage, year, make, model, photo, presets, appliances }) => {
+      addAsset: ({ kind, name, mileage, year, make, model, power, photo, presets, appliances }) => {
         const id = newId();
         const today = todayStr();
         const asset: Asset = { id, kind, name: name.trim(), createdAt: today };
         if (kind === 'vehicle' && mileage != null) asset.mileage = mileage;
-        if (kind === 'vehicle') Object.assign(asset, { year, make, model });
+        if (kind === 'vehicle') Object.assign(asset, { year, make, model }, power ? { power } : {});
         if (photo) asset.photo = photo;
         const tasks: Task[] = presets.map((p) => ({
           id: newId(),

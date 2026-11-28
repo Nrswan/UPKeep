@@ -5,6 +5,11 @@
  */
 const RULES: [RegExp, string][] = [
   // Vehicles
+  [/charging cable|charge port|charging port/i, 'A damaged cable or a dirty port can charge slowly or stop charging. A quick look for cracks, burn marks or debris keeps charging safe.'],
+  [/brake caliper/i, 'Regenerative braking slows the car without using the pads, so the brakes sit idle. The parts that let them slide can rust and stick, which wears pads unevenly. Cleaning and greasing them keeps the brakes ready.'],
+  [/diesel exhaust fluid|\bdef\b/i, 'Newer diesels need DEF to clean their exhaust. If it runs out, the engine limits your speed or may not restart until you refill it.'],
+  [/fuel separator/i, 'Water collects in diesel fuel and can rust the fuel system and ruin the injectors. Draining the separator gets it out before it does damage.'],
+  [/fuel filter/i, 'Diesel engines are very sensitive to dirty fuel. A clogged filter starves the engine, and dirt that gets past it can damage expensive injectors.'],
   [/\boil\b/i, 'Oil breaks down and picks up dirt as you drive. Fresh oil keeps engine parts lubricated and cool. Skipping changes speeds up wear and can lead to engine damage that costs far more than the oil.'],
   [/tire pressure/i, 'Tires lose air slowly and drop more when it gets cold. Low pressure hurts braking and handling, wastes fuel and wears the tires out faster.'],
   [/rotate tires/i, 'Tires wear differently depending on where they sit on the vehicle. Rotating them evens out the wear so the whole set lasts longer and handles predictably.'],

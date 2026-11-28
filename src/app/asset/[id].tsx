@@ -5,6 +5,7 @@ import { Alert, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Banner, BannerStat } from '../../components/Banner';
 import { SpecFields, SpecList } from '../../components/SpecFields';
+import { PowerCard } from '../../components/PowerCard';
 import { RecallCard } from '../../components/RecallCard';
 import { PurchaseCard } from '../../components/PurchaseCard';
 import { TaskRow } from '../../components/TaskRow';
@@ -15,7 +16,7 @@ import { todayStr } from '../../lib/due';
 import { addPhoto, photoUri, removePhotos } from '../../lib/photos';
 import { shareReport } from '../../lib/io';
 import { buildReportHtml } from '../../lib/report';
-import { cleanSpecs, HOME_FACTS, RENTAL_FACTS, rowsForLabels, VEHICLE_FACTS } from '../../lib/specs';
+import { cleanSpecs, EV_FACTS, HOME_FACTS, RENTAL_FACTS, rowsForLabels, VEHICLE_FACTS } from '../../lib/specs';
 import { useStore } from '../../lib/store';
 import type { Spec } from '../../lib/types';
 import { gradients, useTheme } from '../../lib/theme';
@@ -95,7 +96,7 @@ export default function AssetDetail() {
     ]);
 
   const label = vehicleLabel(asset);
-  const factLabels = asset.kind === 'home' ? (asset.rental ? [...HOME_FACTS, ...RENTAL_FACTS] : HOME_FACTS) : VEHICLE_FACTS;
+  const factLabels = asset.kind === 'home' ? (asset.rental ? [...HOME_FACTS, ...RENTAL_FACTS] : HOME_FACTS) : asset.power === 'electric' ? EV_FACTS : VEHICLE_FACTS;
 
   const makeReport = async () => {
     const s = useStore.getState();
@@ -147,6 +148,8 @@ export default function AssetDetail() {
         <Button small kind="plain" icon="document-text-outline" label="PDF report" onPress={makeReport} />
       </View>
 
+      {asset.kind === 'vehicle' && !asset.power ? <PowerCard asset={asset} /> : null}
+
       <Card style={local.gap}>
         <Text style={[ui.label, { color: t.sub }]}>GOOD TO KNOW</Text>
         {editingFacts ? (
@@ -169,7 +172,9 @@ export default function AssetDetail() {
               <Text style={[ui.sub, { color: t.sub }]}>
                 {asset.kind === 'home'
                   ? 'Write down where the water shutoff, gas shutoff and breaker panel are. In a leak, finding the shutoff fast is what limits the damage.'
-                  : 'Keep the plate, VIN, tire size and oil weight here so they are handy at the parts counter.'}
+                  : asset.power === 'electric'
+                    ? 'Keep the plate, VIN, tire size and charging plug type here so they are handy when you need them.'
+                    : 'Keep the plate, VIN, tire size and oil weight here so they are handy at the parts counter.'}
               </Text>
             )}
             <Button
@@ -191,7 +196,9 @@ export default function AssetDetail() {
         <Text style={[ui.sub, { color: t.sub }]}>
           {asset.kind === 'home'
             ? 'Save the bulbs, paint colors, flooring and filters this home uses so you can buy the same thing next time.'
-            : 'Save the tires, oil, wipers and parts this vehicle takes so you can buy the same thing next time.'}
+            : asset.power === 'electric'
+              ? 'Save the tires, wipers, cabin filter and parts this vehicle takes so you can buy the same thing next time.'
+              : 'Save the tires, oil, wipers and parts this vehicle takes so you can buy the same thing next time.'}
         </Text>
       ) : null}
       {buys.slice(0, 3).map((p) => (

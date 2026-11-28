@@ -7,6 +7,7 @@ import { Button, styles as ui } from './ui';
 
 const HINTS: Record<string, string> = {
   'Oil weight': '5W-30',
+  'Charging plug': 'NACS (Tesla) or J1772 with CCS',
   'Oil type': 'Full synthetic',
   'Oil capacity': '5 qt',
   'Oil filter': 'Brand and part number',

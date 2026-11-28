@@ -2,6 +2,7 @@ import { APP_NAME } from './brand';
 import { addMonths, describeMonths, formatDate, warrantyInfo } from './due';
 import { claimStatus, docCategory, insuranceFacts, isPdf, policyType, recentClaims, yearlyPremium } from './insurance';
 import { byRoom, inventoryCategory, inventoryTotal, itemWorth } from './inventory';
+import { powerLabel } from './powertrain';
 import { esc, REPORT_CSS, table, usd } from './report';
 import type { Appliance, Asset, Claim, Contact, Expense, HomeDoc, InventoryItem, LogEntry, Policy, ProJob, Project, Task, WarrantyItem } from './types';
 
@@ -123,7 +124,7 @@ export function buildInsuranceHtml(input: InsuranceReportInput): string {
     ? asset.rental
       ? 'Rental property'
       : 'Home'
-    : [asset.year, asset.make, asset.model].filter(Boolean).join(' ') || 'Vehicle';
+    : [[asset.year, asset.make, asset.model].filter(Boolean).join(' ') || 'Vehicle', asset.power ? powerLabel(asset.power) : ''].filter(Boolean).join(', ');
   const address = factByLabel.get('address');
   parts.push(
     `<h1>${esc(asset.name)}</h1><p class="sub">${esc([kindLine, address].filter(Boolean).join('  ·  '))}</p><p class="sub">Insurance summary prepared by the owner on ${esc(

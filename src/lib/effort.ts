@@ -9,6 +9,11 @@ export type Effort = { level: EffortLevel; minutes?: number; tip?: string };
 
 const RULES: [RegExp, Effort][] = [
   // Vehicles
+  [/charging cable|charge port|charging port/i, { level: 'easy', minutes: 5, tip: 'Unplug first. Look for cracks, melted spots or dirt in the port.' }],
+  [/brake caliper/i, { level: 'pro', tip: 'Many shops do this as a brake service, often before winter.' }],
+  [/diesel exhaust fluid|\bdef\b/i, { level: 'easy', minutes: 10, tip: 'Sold in jugs at gas stations and parts stores. The DEF cap is usually blue.' }],
+  [/fuel separator/i, { level: 'moderate', minutes: 15, tip: 'A water in fuel light on the dash means it is time.' }],
+  [/fuel filter/i, { level: 'moderate', minutes: 45, tip: 'Some trucks need the fuel system primed afterward. Check your manual.' }],
   [/\boil\b/i, { level: 'moderate', minutes: 45, tip: 'Not up for it? A quick lube shop does this while you wait.' }],
   [/tire pressure/i, { level: 'easy', minutes: 5, tip: 'The right pressure is on the sticker inside the driver door, not on the tire.' }],
   [/rotate tires/i, { level: 'moderate', minutes: 45, tip: 'Many tire shops rotate for free if you bought the tires there.' }],

@@ -10,11 +10,12 @@ import { Select } from '../../components/Select';
 import { Button, Card, Field, IconBadge, styles as ui, toNumber } from '../../components/ui';
 import { APPLIANCES, findOption, UNSURE } from '../../lib/appliances';
 import { describeInterval } from '../../lib/due';
-import { ELECTRIC_MAKES, PRESETS } from '../../lib/presets';
+import { POWER_HOW_TO_TELL, POWER_OPTIONS, guessPower, powerLabel } from '../../lib/powertrain';
+import { presetStartsOn, presetsFor } from '../../lib/presets';
 import { ensurePermission } from '../../lib/reminders';
 import { useStore } from '../../lib/store';
 import { useTheme } from '../../lib/theme';
-import type { AssetKind } from '../../lib/types';
+import type { AssetKind, Power } from '../../lib/types';
 import { fetchModels, MAKES, vehicleLabel, YEARS } from '../../lib/vehicles';
 
 /**
@@ -22,12 +23,12 @@ import { fetchModels, MAKES, vehicleLabel, YEARS } from '../../lib/vehicles';
  * by accident. Each appliance needs an answer before moving on, and "I'm not
  * sure" is always a fine answer.
  */
-type Step = 'kind' | 'home-name' | `ap:${string}` | 'vehicle-ymm' | 'vehicle-details' | 'tasks' | 'review';
+type Step = 'kind' | 'home-name' | `ap:${string}` | 'vehicle-ymm' | 'vehicle-power' | 'vehicle-details' | 'tasks' | 'review';
 
 function stepsFor(kind: AssetKind): Step[] {
   return kind === 'home'
     ? ['kind', 'home-name', ...APPLIANCES.map((c) => `ap:${c.key}` as Step), 'tasks', 'review']
-    : ['kind', 'vehicle-ymm', 'vehicle-details', 'tasks', 'review'];
+    : ['kind', 'vehicle-ymm', 'vehicle-power', 'vehicle-details', 'tasks', 'review'];
 }
 
 export default function NewAsset() {
@@ -49,6 +50,9 @@ export default function NewAsset() {
   const [models, setModels] = useState<string[]>([]);
   const [loadingModels, setLoadingModels] = useState(false);
   const [photos, setPhotos] = useState<string[]>([]);
+  // What powers the vehicle. 'unsure' keeps every starter task so nothing is missed.
+  const [power, setPower] = useState<Power | 'unsure' | ''>('');
+  const [powerShowHow, setPowerShowHow] = useState(false);
   const [answers, setAnswers] = useState<Record<string, Answer>>({});
   // Presets the user switched by hand. Anything not in here follows the default.
   const [toggled, setToggled] = useState<Record<string, boolean>>({});
@@ -86,10 +90,11 @@ export default function NewAsset() {
   const shownName = kind === 'vehicle' && !nameEdited ? autoName : name;
   const miles = toNumber(mileage);
 
-  const electric = kind === 'vehicle' && ELECTRIC_MAKES.includes(make);
-  const presets = PRESETS[kind];
+  const guess = kind === 'vehicle' ? guessPower(make, model) : undefined;
+  const chosenPower: Power | undefined = power && power !== 'unsure' ? power : undefined;
+  const presets = presetsFor(kind, chosenPower);
   const key = (title: string) => `${kind}:${title}`;
-  const isOn = (p: (typeof presets)[number]) => toggled[key(p.title)] ?? !(electric && p.engine);
+  const isOn = (p: (typeof presets)[number]) => toggled[key(p.title)] ?? presetStartsOn(p, chosenPower);
   const picked = presets.filter(isOn);
 
   const chosen = APPLIANCES.flatMap((c) =>
@@ -101,6 +106,7 @@ export default function NewAsset() {
     if (step === 'home-name') return name.trim().length > 0;
     if (step.startsWith('ap:')) return (answers[step.slice(3)] ?? []).length > 0;
     if (step === 'vehicle-details') return shownName.trim().length > 0 && miles != null;
+    if (step === 'vehicle-power') return power !== '';
     return !saving;
   })();
 
@@ -121,6 +127,8 @@ export default function NewAsset() {
       return;
     }
     if (!last) {
+      // Fill in the guess when arriving at the power question for the first time.
+      if (steps[index + 1] === 'vehicle-power' && !power && guess) setPower(guess);
       setIndex(index + 1);
       return;
     }
@@ -132,6 +140,7 @@ export default function NewAsset() {
       year: year ? Number(year) : undefined,
       make: make || undefined,
       model: model || undefined,
+      power: kind === 'vehicle' ? chosenPower : undefined,
       photo: photos[0],
       presets: picked,
       appliances: kind === 'home' ? chosen : undefined,
@@ -239,7 +248,6 @@ export default function NewAsset() {
               emptyText="No models found. Type yours in the box above."
               onChange={setModel}
             />
-            {electric ? <Text style={[ui.sub, { color: t.primary }]}>Electric vehicle. Engine jobs like oil changes will be left off.</Text> : null}
           </>
         ) : null}
 
@@ -268,6 +276,52 @@ export default function NewAsset() {
           </>
         ) : null}
 
+        {step === 'vehicle-power' ? (
+          <>
+            <Text style={[local.question, { color: t.text }]}>What powers it?</Text>
+            <Text style={[ui.sub, { color: t.sub }]}>
+              {guess && power === guess
+                ? `We picked ${powerLabel(guess).toLowerCase()} from the model. Change it if that is wrong.`
+                : 'This decides the starter schedule, so an electric car does not get oil changes.'}
+            </Text>
+            {[...POWER_OPTIONS, { key: 'unsure' as const, label: "I'm not sure", about: 'You get every task and can turn off what does not fit.', icon: 'help-circle-outline' }].map((o) => {
+              const on = power === o.key;
+              return (
+                <Pressable
+                  key={o.key}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected: on }}
+                  accessibilityLabel={o.label}
+                  onPress={() => {
+                    setPower(o.key);
+                    setToggled({});
+                    if (o.key === 'unsure') setPowerShowHow(true);
+                  }}
+                  style={[local.option, { backgroundColor: on ? t.okBg : t.card, borderColor: on ? t.primary : t.line }]}
+                >
+                  <Ionicons name={o.icon as keyof typeof Ionicons.glyphMap} size={24} color={on ? t.primary : t.sub} />
+                  <View style={local.flex}>
+                    <Text style={[local.itemTitle, { color: on ? t.primary : t.text }]}>{o.label}</Text>
+                    <Text style={[local.itemSub, { color: t.sub }]}>{o.about}</Text>
+                  </View>
+                </Pressable>
+              );
+            })}
+            {powerShowHow ? (
+              <Card style={local.gap}>
+                <Text style={[ui.title, { color: t.text }]}>How to tell</Text>
+                {POWER_HOW_TO_TELL.map((h) => (
+                  <Text key={h} style={[ui.sub, { color: t.text }]}>
+                    {h}
+                  </Text>
+                ))}
+              </Card>
+            ) : (
+              <Button small kind="plain" icon="help-circle-outline" label="How do I tell?" onPress={() => setPowerShowHow(true)} />
+            )}
+          </>
+        ) : null}
+
         {step === 'tasks' ? (
           <>
             <Text style={[local.question, { color: t.text }]}>{kind === 'home' ? 'General house jobs' : 'Starter schedule'}</Text>
@@ -291,6 +345,7 @@ export default function NewAsset() {
                     <View style={local.flex}>
                       <Text style={[local.itemTitle, { color: on ? t.text : t.sub }]}>{p.title}</Text>
                       <Text style={[local.itemSub, { color: t.sub }]}>{describeInterval(p)}</Text>
+                      {p.note && (p.only || p.offFor) ? <Text style={[local.itemSub, { color: t.sub }]}>{p.note}</Text> : null}
                     </View>
                   </Pressable>
                 );
@@ -306,7 +361,11 @@ export default function NewAsset() {
               <Text style={[ui.title, { color: t.text }]}>{shownName}</Text>
               {kind === 'vehicle' ? (
                 <Text style={[ui.sub, { color: t.sub }]}>
-                  {[autoName && autoName !== shownName ? autoName : '', miles != null ? `${Math.round(miles).toLocaleString()} miles` : '']
+                  {[
+                    autoName && autoName !== shownName ? autoName : '',
+                    chosenPower ? powerLabel(chosenPower) : '',
+                    miles != null ? `${Math.round(miles).toLocaleString()} miles` : '',
+                  ]
                     .filter(Boolean)
                     .join('  ·  ')}
                 </Text>
@@ -376,6 +435,7 @@ export default function NewAsset() {
 
 const local = StyleSheet.create({
   flex: { flex: 1 },
+  option: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1.5, borderRadius: 14, padding: 14 },
   progressWrap: { paddingHorizontal: 16, paddingTop: 8, gap: 6 },
   track: { height: 6, borderRadius: 3, overflow: 'hidden' },
   fill: { height: 6, borderRadius: 3 },

@@ -2,10 +2,14 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StyleSheet, Switch, Text, View } from 'react-native';
 
+import { Pills } from '../../components/ChoiceGrid';
+import { useApplyPower } from '../../components/PowerCard';
 import { Select } from '../../components/Select';
 import { Button, Card, Empty, Field, Screen, styles as ui } from '../../components/ui';
 import { useStore } from '../../lib/store';
 import { useTheme } from '../../lib/theme';
+import { POWER_OPTIONS } from '../../lib/powertrain';
+import type { Power } from '../../lib/types';
 import { fetchModels, MAKES, YEARS } from '../../lib/vehicles';
 
 export default function EditAsset() {
@@ -19,6 +23,8 @@ export default function EditAsset() {
   const [make, setMake] = useState(asset?.make ?? '');
   const [model, setModel] = useState(asset?.model ?? '');
   const [rental, setRental] = useState(!!asset?.rental);
+  const [power, setPower] = useState<Power | ''>(asset?.power ?? '');
+  const applyPower = useApplyPower();
   const [models, setModels] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
 
@@ -54,6 +60,8 @@ export default function EditAsset() {
         ? { year: year ? Number(year) : undefined, make: make || undefined, model: model || undefined }
         : { rental }),
     });
+    // A new power can change which starter tasks fit, so that asks first.
+    if (asset.kind === 'vehicle' && power && power !== asset.power) applyPower(asset, power);
     router.back();
   };
 
@@ -82,6 +90,7 @@ export default function EditAsset() {
             emptyText="No models found. Type yours in the box above."
             onChange={setModel}
           />
+          <Pills label="What powers it?" value={power} onChange={setPower} options={POWER_OPTIONS.map((o) => ({ value: o.key, label: o.label }))} />
         </>
       ) : (
         <Card style={local.rental}>
