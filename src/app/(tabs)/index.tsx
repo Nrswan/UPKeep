@@ -103,6 +103,7 @@ export default function HomeScreen() {
   const members = useStore((s) => s.members);
   const chores = useStore((s) => s.chores);
   const choreLogs = useStore((s) => s.choreLogs);
+  const inventory = useStore((s) => s.inventory);
   const season = useCurrentSeason();
   const today = todayStr();
 
@@ -179,6 +180,17 @@ export default function HomeScreen() {
           <View style={local.header}>
             <Hero mood={mood} title={title} line={line} />
             <View style={local.inner}>
+              <Pressable
+                accessibilityRole="search"
+                accessibilityLabel="Search everything"
+                onPress={() => router.push('/search')}
+                style={[local.search, { backgroundColor: t.card, borderColor: t.line }]}
+              >
+                <Ionicons name="search" size={18} color={t.sub} />
+                <Text style={[local.searchText, { color: t.sub }]} numberOfLines={1}>
+                  Search, like furnace filter size
+                </Text>
+              </Pressable>
               <Card style={local.health}>
                 <View style={[local.ring, { borderColor: scoreColor }]}>
                   <Text style={[local.score, { color: scoreColor }]}>{score}</Text>
@@ -254,6 +266,13 @@ export default function HomeScreen() {
                   title="Documents"
                   sub={docs.length ? `${docs.length} saved` : 'Deeds, permits, papers'}
                   onPress={() => router.push('/docs')}
+                />
+                <Tile
+                  icon="cube-outline"
+                  color="#C9418B"
+                  title="Inventory"
+                  sub={inventory.length ? `${inventory.length} item${inventory.length === 1 ? '' : 's'} saved` : 'What you own, for claims'}
+                  onPress={() => router.push('/inventory')}
                 />
                 <Tile icon="plus" color="#1F8A63" title="Add" sub="Home or vehicle" onPress={() => router.push('/asset/new')} />
               </View>
@@ -344,6 +363,8 @@ const local = StyleSheet.create({
   statN: { fontSize: 24, fontWeight: '800' },
   statLabel: { fontSize: 12, fontWeight: '600', textAlign: 'center' },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  search: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: 14, paddingHorizontal: 14, minHeight: 48 },
+  searchText: { fontSize: 15, flex: 1 },
   tile: { width: '48%', flexGrow: 1, borderWidth: StyleSheet.hairlineWidth, borderRadius: 16, padding: 14, gap: 6 },
   tileIcon: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', marginBottom: 2 },
   tileTitle: { fontSize: 16, fontWeight: '700' },

@@ -221,6 +221,9 @@ export default function AssetDetail() {
               <View style={ui.row}>
                 <Button small kind="plain" icon="umbrella-outline" label="Insurance" onPress={() => router.push({ pathname: '/insurance', params: { assetId: asset.id } })} />
                 <Button small kind="plain" icon="folder-outline" label="Documents" onPress={() => router.push({ pathname: '/docs', params: { assetId: asset.id } })} />
+                {asset.kind === 'home' ? (
+                  <Button small kind="plain" icon="cube-outline" label="Inventory" onPress={() => router.push({ pathname: '/inventory', params: { assetId: asset.id } })} />
+                ) : null}
                 <Button
                   small
                   kind="plain"

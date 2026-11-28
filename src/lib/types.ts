@@ -208,6 +208,32 @@ export type Claim = {
   photos: string[];
 };
 
+/** Something you own, saved for an insurance claim after a fire, flood or break-in. */
+export type InventoryItem = {
+  id: string;
+  /** The home it is kept in. */
+  assetId?: string;
+  /** Room key from ROOMS in lib/diy.ts. */
+  room: string;
+  /** Key from INVENTORY_CATEGORIES in lib/inventory.ts. */
+  category: string;
+  name: string;
+  brand?: string;
+  model?: string;
+  serial?: string;
+  /** How many. Blank means 1. */
+  qty?: number;
+  /** Price paid for one. */
+  price?: number;
+  /** What it would cost to buy one new today, if different. */
+  value?: number;
+  /** Local date (YYYY-MM-DD) it was bought. */
+  boughtAt?: string;
+  note?: string;
+  /** The item, its serial plate and the receipt. */
+  photos: string[];
+};
+
 /** Someone in the household. */
 export type Member = {
   id: string;
@@ -244,6 +270,12 @@ export type Settings = {
   remindersOn: boolean;
   /** Four digit code that protects changes to chores and people. */
   householdPin?: string;
+  /** Daily chore reminder. Blank means on. */
+  choreReminders?: boolean;
+  /** Hour of the day (0 to 23) for the chore reminder. Blank means 4 PM. */
+  choreHour?: number;
+  /** Things already sent to the phone calendar, as "taskId:YYYY-MM-DD", so they are not added twice. */
+  calendarAdded?: string[];
   /** Remind this many days before a task is due. */
   leadDays: number;
   /** True once the user closes the getting started checklist. */

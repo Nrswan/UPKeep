@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Linking, StyleSheet, Switch, Text, View } from 'react-native';
 
+import { CalendarCard } from '../../components/CalendarCard';
 import { Button, Card, confirmAction, Screen, SectionTitle, styles as ui } from '../../components/ui';
 import { APP_NAME } from '../../lib/brand';
 import { SHORT_NOTICE } from '../../lib/legal';
@@ -142,6 +143,9 @@ export default function SettingsScreen() {
         <Button small kind="plain" icon="notifications-outline" label="Send a test reminder" onPress={testReminder} />
         {testNote ? <Text style={[local.small, { color: t.text }]}>{testNote}</Text> : null}
       </Card>
+
+      <SectionTitle>Calendar</SectionTitle>
+      <CalendarCard />
 
       <SectionTitle>Backup</SectionTitle>
       <Card style={local.gap}>

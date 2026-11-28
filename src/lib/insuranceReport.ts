@@ -1,8 +1,9 @@
 import { APP_NAME } from './brand';
 import { addMonths, describeMonths, formatDate, warrantyInfo } from './due';
 import { claimStatus, docCategory, insuranceFacts, isPdf, policyType, recentClaims, yearlyPremium } from './insurance';
+import { byRoom, inventoryCategory, inventoryTotal, itemWorth } from './inventory';
 import { esc, REPORT_CSS, table, usd } from './report';
-import type { Appliance, Asset, Claim, Contact, Expense, HomeDoc, LogEntry, Policy, ProJob, Project, Task, WarrantyItem } from './types';
+import type { Appliance, Asset, Claim, Contact, Expense, HomeDoc, InventoryItem, LogEntry, Policy, ProJob, Project, Task, WarrantyItem } from './types';
 
 /**
  * A summary of one home or vehicle for an insurance agent or adjuster. It
@@ -23,6 +24,8 @@ export type InsuranceReportInput = {
   tasks: Task[];
   logs: LogEntry[];
   docs: HomeDoc[];
+  /** Belongings in this home. Leave out to skip the inventory section. */
+  inventory?: InventoryItem[];
   today: string;
   /** Leave out premiums, prices and amounts paid. */
   hideCosts?: boolean;
@@ -31,7 +34,7 @@ export type InsuranceReportInput = {
 };
 
 /** Photos worth showing an agent, in order: the place itself, claims, then appliance plates. At most 12. */
-export function insurancePhotoNames(input: Pick<InsuranceReportInput, 'asset' | 'claims' | 'appliances'>): string[] {
+export function insurancePhotoNames(input: Pick<InsuranceReportInput, 'asset' | 'claims' | 'appliances' | 'inventory'>): string[] {
   const out: string[] = [];
   const add = (n?: string) => {
     if (n && !isPdf(n) && !out.includes(n) && out.length < 12) out.push(n);
@@ -40,6 +43,58 @@ export function insurancePhotoNames(input: Pick<InsuranceReportInput, 'asset' | 
   for (const c of input.claims.filter((c) => c.assetId === input.asset.id)) c.photos.forEach(add);
   for (const a of input.appliances.filter((a) => a.assetId === input.asset.id)) add(a.photos[0]);
   return out;
+}
+
+/** The first picture of each inventory item, worth most first. At most 40. */
+export function inventoryPhotoNames(items: InventoryItem[]): string[] {
+  return [...items]
+    .sort((a, b) => itemWorth(b) - itemWorth(a))
+    .map((i) => i.photos.find((p) => !isPdf(p)))
+    .filter((n): n is string => !!n)
+    .slice(0, 40);
+}
+
+const safeSrc = (s?: string) => !!s && /^(data:image\/|blob:|https?:|file:)/.test(s);
+
+/**
+ * The belongings table: one section per room with totals. Shared by the
+ * insurance summary and the inventory PDF.
+ */
+export function inventorySection(items: InventoryItem[], opts: { hideCosts?: boolean; photoSrc?: Record<string, string> } = {}): string {
+  if (!items.length) return '';
+  const money = (n: number) => (opts.hideCosts ? '' : usd(n));
+  const rooms = byRoom(items);
+  const total = inventoryTotal(items);
+  const count = rooms.reduce((n, r) => n + r.count, 0);
+  const parts: string[] = [
+    `<h2>Belongings (${count} item${count === 1 ? '' : 's'}${opts.hideCosts ? '' : `, ${esc(usd(total))}`})</h2>`,
+  ];
+  if (rooms.length > 1 && !opts.hideCosts) {
+    parts.push(table(['Room', 'Items', 'Value'], rooms.map((r) => [esc(r.label), String(r.count), esc(money(r.worth))]), [1, 2]));
+  }
+  for (const r of rooms) {
+    parts.push(
+      `<h3>${esc(r.label)}</h3>${table(
+        ['', 'Item', 'Brand and model', 'Serial', 'Bought', 'Value'],
+        r.items.map((i) => {
+          const pic = i.photos.find((p) => !isPdf(p));
+          const src = pic ? opts.photoSrc?.[pic] : undefined;
+          const qty = i.qty && i.qty > 1 ? ` x ${i.qty}` : '';
+          return [
+            safeSrc(src) ? `<img class="thumb" src="${esc(src)}">` : '',
+            esc(i.name + qty) + `<div class="muted">${esc(inventoryCategory(i.category).label)}</div>`,
+            esc([i.brand, i.model].filter(Boolean).join(' ')),
+            esc(i.serial),
+            i.boughtAt ? esc(formatDate(i.boughtAt)) : '',
+            esc(itemWorth(i) ? money(itemWorth(i)) : ''),
+          ];
+        }),
+        [5]
+      )}`
+    );
+  }
+  parts.push('<p class="muted">Value is the cost to replace when the owner entered one, otherwise the price paid.</p>');
+  return parts.join('');
 }
 
 export function buildInsuranceHtml(input: InsuranceReportInput): string {
@@ -179,6 +234,11 @@ export function buildInsuranceHtml(input: InsuranceReportInput): string {
     parts.push('<p>None recorded.</p>');
   }
 
+  // Belongings
+  if (input.inventory) {
+    parts.push(inventorySection(input.inventory.filter((i) => i.assetId === asset.id), { hideCosts: input.hideCosts, photoSrc: input.photoSrc }));
+  }
+
   // Papers
   if (docs.length) {
     parts.push(
@@ -192,7 +252,7 @@ export function buildInsuranceHtml(input: InsuranceReportInput): string {
   // Photos
   const srcs = insurancePhotoNames(input)
     .map((n) => input.photoSrc?.[n])
-    .filter((s): s is string => !!s && /^(data:image\/|blob:|https?:|file:)/.test(s));
+    .filter((s): s is string => safeSrc(s));
   if (srcs.length) {
     parts.push(`<h2>Photos</h2><div class="photos">${srcs.map((s) => `<img src="${esc(s)}">`).join('')}</div>`);
   }
@@ -203,5 +263,24 @@ export function buildInsuranceHtml(input: InsuranceReportInput): string {
 
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(
     asset.name
-  )} insurance summary</title><style>${REPORT_CSS}.photos{display:flex;flex-wrap:wrap;gap:8px}.photos img{width:31%;height:150px;object-fit:cover;border-radius:6px;page-break-inside:avoid}</style></head><body>${parts.join('')}</body></html>`;
+  )} insurance summary</title><style>${REPORT_CSS}.photos{display:flex;flex-wrap:wrap;gap:8px}.photos img{width:31%;height:150px;object-fit:cover;border-radius:6px;page-break-inside:avoid}${EXTRA_CSS}</style></head><body>${parts.join('')}</body></html>`;
+}
+
+const EXTRA_CSS = 'h3{font-size:14px;margin:16px 0 4px}img.thumb{width:48px;height:48px;object-fit:cover;border-radius:4px}tr{page-break-inside:avoid}';
+
+/** A standalone inventory of belongings, for a claim or to keep with the policy. */
+export function buildInventoryHtml(input: {
+  title: string;
+  items: InventoryItem[];
+  today: string;
+  hideCosts?: boolean;
+  photoSrc?: Record<string, string>;
+}): string {
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(
+    input.title
+  )} home inventory</title><style>${REPORT_CSS}${EXTRA_CSS}</style></head><body><h1>${esc(input.title)}</h1><p class="sub">Home inventory as of ${esc(
+    formatDate(input.today)
+  )}</p>${inventorySection(input.items, input)}<p class="foot">Made with ${esc(APP_NAME)} on ${esc(
+    formatDate(input.today)
+  )}. Details are as entered by the owner. Keep a copy somewhere other than this home.</p></body></html>`;
 }

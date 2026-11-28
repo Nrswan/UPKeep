@@ -124,3 +124,55 @@ export function starsThisWeek(logs: ChoreLog[], today: string): Map<string, numb
 export function validPin(pin: string): boolean {
   return /^\d{4}$/.test(pin);
 }
+
+export const DEFAULT_CHORE_HOUR = 16;
+
+export const CHORE_HOURS: { hour: number; label: string }[] = [
+  { hour: 7, label: '7 AM' },
+  { hour: 12, label: 'Noon' },
+  { hour: 16, label: '4 PM' },
+  { hour: 18, label: '6 PM' },
+  { hour: 19, label: '7 PM' },
+];
+
+export function hourLabel(hour: number): string {
+  return CHORE_HOURS.find((h) => h.hour === hour)?.label ?? `${hour % 12 || 12} ${hour < 12 ? 'AM' : 'PM'}`;
+}
+
+export type ChoreDay = { date: string; items: { title: string; who?: string }[] };
+
+/**
+ * What is due each day for the next few days, so one reminder per day can be
+ * scheduled. Late chores count as due today. A chore already done today moves
+ * to its next date.
+ */
+export function planChoreDays(chores: Chore[], logs: ChoreLog[], members: Member[], today: string, days = 7): ChoreDay[] {
+  const end = addDays(today, days - 1);
+  const name = new Map(members.map((m) => [m.id, m.name]));
+  const byDate = new Map<string, ChoreDay['items']>();
+  const put = (date: string, c: Chore) => {
+    const list = byDate.get(date) ?? [];
+    list.push({ title: c.title, who: c.memberId ? name.get(c.memberId) : undefined });
+    byDate.set(date, list);
+  };
+  for (const c of chores) {
+    const due = choreDue(c, logs, today);
+    if (!due.dueDate || (due.status === 'done' && !c.everyDays)) continue;
+    let date = due.dueDate < today ? today : due.dueDate;
+    for (let guard = 0; date <= end && guard < days + 1; guard++) {
+      put(date, c);
+      if (!c.everyDays) break;
+      date = addDays(date, c.everyDays);
+    }
+  }
+  return [...byDate.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([date, items]) => ({ date, items }));
+}
+
+/** "Jamie: Take out the trash. Nick: Mow the lawn." Kept short for a notification. */
+export function choreDayText(day: ChoreDay): { title: string; body: string } {
+  const n = day.items.length;
+  const title = n === 1 ? `Chore today: ${day.items[0].title}` : `${n} chores today`;
+  const shown = day.items.slice(0, 4).map((i) => (i.who ? `${i.who}: ${i.title}` : i.title));
+  const more = n > 4 ? ` and ${n - 4} more` : '';
+  return { title, body: n === 1 ? (day.items[0].who ? `For ${day.items[0].who}` : 'Anyone can do it') : `${shown.join('. ')}${more}.` };
+}

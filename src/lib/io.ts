@@ -108,16 +108,21 @@ async function readPhotos(names: string[]): Promise<{ photos: Record<string, str
 }
 
 /** Writes text to a file and opens the share sheet. On web it downloads instead. */
-async function shareText(name: string, text: string, dialogTitle: string): Promise<void> {
+async function shareText(name: string, text: string, dialogTitle: string, mimeType = 'application/json', UTI = 'public.json'): Promise<void> {
   if (!native) {
-    downloadOnWeb(name, text, 'application/json');
+    downloadOnWeb(name, text, mimeType);
     return;
   }
   const out = new File(Paths.cache, name);
   if (out.exists) await out.delete();
   out.create();
   await out.write(text);
-  await Sharing.shareAsync(out.uri, { mimeType: 'application/json', dialogTitle, UTI: 'public.json' });
+  await Sharing.shareAsync(out.uri, { mimeType, dialogTitle, UTI });
+}
+
+/** Shares an .ics calendar file. Opening it on a computer adds the events to Google or Apple Calendar. */
+export async function shareCalendarFile(ics: string): Promise<void> {
+  await shareText('your-home-e-maintenance.ics', ics, 'Add to a calendar', 'text/calendar', 'com.apple.ical.ics');
 }
 
 /**

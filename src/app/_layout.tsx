@@ -18,11 +18,14 @@ export default function RootLayout() {
   const warranties = useStore((s) => s.warranties);
   const settings = useStore((s) => s.settings);
   const policies = useStore((s) => s.policies);
+  const chores = useStore((s) => s.chores);
+  const choreLogs = useStore((s) => s.choreLogs);
+  const members = useStore((s) => s.members);
 
   // Reminders are rebuilt from scratch whenever saved data changes.
   useEffect(() => {
-    if (hydrated) syncReminders({ assets, tasks, logs, warranties, settings, policies });
-  }, [hydrated, assets, tasks, logs, warranties, settings, policies]);
+    if (hydrated) syncReminders({ assets, tasks, logs, warranties, settings, policies, chores, choreLogs, members });
+  }, [hydrated, assets, tasks, logs, warranties, settings, policies, chores, choreLogs, members]);
 
   if (!hydrated) return null;
 
@@ -66,6 +69,9 @@ export default function RootLayout() {
         <Stack.Screen name="chore" options={{ title: 'Chore', presentation: 'modal' }} />
         <Stack.Screen name="household" options={{ title: 'Household' }} />
         <Stack.Screen name="member" options={{ title: 'Person', presentation: 'modal' }} />
+        <Stack.Screen name="inventory" options={{ title: 'Home inventory' }} />
+        <Stack.Screen name="item" options={{ title: 'Item', presentation: 'modal' }} />
+        <Stack.Screen name="search" options={{ title: 'Search' }} />
         <Stack.Screen name="disclaimer" options={{ title: 'Safety and disclaimer' }} />
         <Stack.Screen name="warranty/new" options={{ title: 'Add a warranty', presentation: 'modal' }} />
         <Stack.Screen name="warranty/[id]" options={{ title: 'Warranty' }} />

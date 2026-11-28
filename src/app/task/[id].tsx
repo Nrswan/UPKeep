@@ -7,6 +7,7 @@ import { PhotoStrip } from '../../components/PhotoStrip';
 import { SpecFields, SpecList } from '../../components/SpecFields';
 import { TaskForm } from '../../components/TaskForm';
 import { WhoToCall } from '../../components/WhoToCall';
+import { addOneToCalendar } from '../../lib/calendarDevice';
 import { Button, Card, DateStepper, Empty, Field, Screen, SectionTitle, StatusPill, styles as ui, toNumber } from '../../components/ui';
 import { computeDue, describeInterval, formatDate, latestLog, todayStr } from '../../lib/due';
 import { removePhotos } from '../../lib/photos';
@@ -187,6 +188,19 @@ export default function TaskDetail() {
       {mode === 'view' ? (
         <>
           <Button label="Mark done" icon="checkmark" onPress={openLog} />
+          {due.dueDate ? (
+            <Button
+              kind="plain"
+              label="Add to calendar"
+              icon="calendar-outline"
+              onPress={() => {
+                const date = due.dueDate! < todayStr() ? todayStr() : due.dueDate!;
+                addOneToCalendar({ key: `${task.id}:${date}`, date, title: `${task.title} (${asset.name})`, notes: task.note ?? '' }).catch(() =>
+                  Alert.alert('Could not open the calendar', 'Try again, or use Add to my calendar in Settings.')
+                );
+              }}
+            />
+          ) : null}
           <Button kind="plain" label="Edit task" icon="create-outline" onPress={() => setMode('edit')} />
         </>
       ) : null}

@@ -3,8 +3,9 @@ import { Platform } from 'react-native';
 
 import { APP_NAME } from './brand';
 import { addDays, computeDue, latestLog, parseDate, todayStr, WARRANTY_SOON_DAYS, warrantyInfo } from './due';
+import { choreDayText, DEFAULT_CHORE_HOUR, planChoreDays } from './chores';
 import { policyType, RENEW_SOON_DAYS } from './insurance';
-import type { Asset, LogEntry, Policy, Settings, Task, WarrantyItem } from './types';
+import type { Asset, Chore, ChoreLog, LogEntry, Member, Policy, Settings, Task, WarrantyItem } from './types';
 
 /** iOS keeps at most 64 pending local notifications per app. */
 const MAX_SCHEDULED = 60;
@@ -39,7 +40,34 @@ export async function ensurePermission(): Promise<boolean> {
   return asked.granted;
 }
 
-type Snapshot = { assets: Asset[]; tasks: Task[]; logs: LogEntry[]; warranties: WarrantyItem[]; settings: Settings; policies?: Policy[] };
+type Snapshot = {
+  assets: Asset[];
+  tasks: Task[];
+  logs: LogEntry[];
+  warranties: WarrantyItem[];
+  settings: Settings;
+  policies?: Policy[];
+  chores?: Chore[];
+  choreLogs?: ChoreLog[];
+  members?: Member[];
+};
+
+/** Days of chore reminders kept scheduled. Checking chores off reschedules them. */
+const CHORE_DAYS = 7;
+
+/** One reminder a day for the next week of chores, at the hour the household picked. */
+export function planChoreReminders(snap: Snapshot, now: Date = new Date()): PlannedReminder[] {
+  if (snap.settings.choreReminders === false || !snap.chores?.length) return [];
+  const hour = snap.settings.choreHour ?? DEFAULT_CHORE_HOUR;
+  const out: PlannedReminder[] = [];
+  for (const day of planChoreDays(snap.chores, snap.choreLogs ?? [], snap.members ?? [], todayStr(), CHORE_DAYS)) {
+    const at = parseDate(day.date);
+    at.setHours(hour, 0, 0, 0);
+    if (at.getTime() <= now.getTime()) continue;
+    out.push({ at, ...choreDayText(day) });
+  }
+  return out;
+}
 
 export type PlannedReminder = { at: Date; title: string; body: string };
 
@@ -103,7 +131,8 @@ export function planReminders(snap: Snapshot, now: Date = new Date()): PlannedRe
   }
 
   planned.sort((a, b) => a.at.getTime() - b.at.getTime());
-  const out = planned.slice(0, MAX_SCHEDULED - 1);
+  const chores = planChoreReminders(snap, now);
+  const out = [...chores, ...planned.slice(0, MAX_SCHEDULED - 1 - chores.length)];
 
   // One quiet nudge for overdue work instead of an alert per task. Opening the
   // app reschedules it, so it only fires if the list has been ignored for 3 days.
@@ -132,7 +161,7 @@ export function syncReminders(snap: Snapshot) {
 
 async function run(snap: Snapshot) {
   await Notifications.cancelAllScheduledNotificationsAsync();
-  if (!snap.settings.remindersOn || (snap.tasks.length === 0 && snap.warranties.length === 0 && !snap.policies?.length)) return;
+  if (!snap.settings.remindersOn || (snap.tasks.length === 0 && snap.warranties.length === 0 && !snap.policies?.length && !snap.chores?.length)) return;
   const { granted } = await Notifications.getPermissionsAsync();
   if (!granted) return;
 

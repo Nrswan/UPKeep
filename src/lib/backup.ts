@@ -6,6 +6,7 @@ import type {
   Claim,
   Contact,
   HomeDoc,
+  InventoryItem,
   Member,
   Policy,
   ProJob,
@@ -38,6 +39,7 @@ export type BackupData = {
   members: Member[];
   chores: Chore[];
   choreLogs: ChoreLog[];
+  inventory: InventoryItem[];
   settings: Settings;
 };
 
@@ -60,6 +62,7 @@ const LISTS = [
   'members',
   'chores',
   'choreLogs',
+  'inventory',
 ] as const;
 
 type BackupFile = {
@@ -91,13 +94,14 @@ export function pickData(state: BackupData): BackupData {
     members: state.members ?? [],
     chores: state.chores ?? [],
     choreLogs: state.choreLogs ?? [],
+    inventory: state.inventory ?? [],
     settings: state.settings,
   };
 }
 
 /** Every photo file name the data points to, without repeats. */
 export function photoNames(
-  data: Pick<BackupData, 'assets' | 'logs' | 'warranties' | 'appliances' | 'projects' | 'expenses'> & Partial<Pick<BackupData, 'proJobs' | 'purchases' | 'docs' | 'policies' | 'claims'>>
+  data: Pick<BackupData, 'assets' | 'logs' | 'warranties' | 'appliances' | 'projects' | 'expenses'> & Partial<Pick<BackupData, 'proJobs' | 'purchases' | 'docs' | 'policies' | 'claims' | 'inventory'>>
 ): string[] {
   const names = new Set<string>();
   const add = (n?: string) => {
@@ -114,6 +118,7 @@ export function photoNames(
   data.docs?.forEach((d) => d.photos.forEach(add));
   data.policies?.forEach((p) => p.photos.forEach(add));
   data.claims?.forEach((c) => c.photos.forEach(add));
+  data.inventory?.forEach((i) => i.photos.forEach(add));
   return [...names];
 }
 
@@ -193,6 +198,7 @@ export function describeBackup(data: BackupData): string {
     data.docs.length ? part(data.docs.length, 'document', 'documents') : '',
     data.policies.length ? part(data.policies.length, 'policy', 'policies') : '',
     data.chores.length ? part(data.chores.length, 'chore', 'chores') : '',
+    data.inventory.length ? part(data.inventory.length, 'inventory item', 'inventory items') : '',
   ]
     .filter(Boolean)
     .join(', ');

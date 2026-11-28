@@ -5,7 +5,7 @@ import { Alert, StyleSheet, Switch, Text, View } from 'react-native';
 import { Button, Card, Empty, Field, Screen, SectionTitle, styles as ui } from '../components/ui';
 import { todayStr } from '../lib/due';
 import { insuranceFacts } from '../lib/insurance';
-import { insurancePhotoNames, buildInsuranceHtml } from '../lib/insuranceReport';
+import { buildInsuranceHtml, insurancePhotoNames, inventoryPhotoNames } from '../lib/insuranceReport';
 import { photoDataUris, shareReport } from '../lib/io';
 import { useStore } from '../lib/store';
 import { useTheme } from '../lib/theme';
@@ -28,6 +28,7 @@ export default function InsuranceDetails() {
   });
   const [hideCosts, setHideCosts] = useState(false);
   const [withPhotos, setWithPhotos] = useState(true);
+  const [withInventory, setWithInventory] = useState(true);
   const [busy, setBusy] = useState(false);
 
   if (!asset) {
@@ -41,6 +42,7 @@ export default function InsuranceDetails() {
   const groups = [...new Set(facts.map((f) => f.group))];
   const filled = facts.filter((f) => values[f.label.toLowerCase()]?.trim()).length;
   const policies = state.policies.filter((p) => p.assetId === asset.id).length;
+  const items = state.inventory.filter((i) => i.assetId === asset.id).length;
 
   /** Keeps the home's other facts and replaces the insurance ones. */
   const saveFacts = () => {
@@ -72,10 +74,12 @@ export default function InsuranceDetails() {
         tasks: state.tasks,
         logs: state.logs,
         docs: state.docs,
+        inventory: withInventory ? state.inventory : undefined,
         today: todayStr(),
         hideCosts,
       };
-      const photoSrc = withPhotos ? await photoDataUris(insurancePhotoNames(input)) : undefined;
+      const mineInv = withInventory ? state.inventory.filter((i) => i.assetId === asset.id) : [];
+      const photoSrc = withPhotos ? await photoDataUris([...insurancePhotoNames(input), ...inventoryPhotoNames(mineInv)]) : undefined;
       await shareReport(buildInsuranceHtml({ ...input, photoSrc }), asset.name, 'insurance');
     } catch {
       Alert.alert('Could not make the PDF', 'Please try again.');
@@ -121,6 +125,12 @@ export default function InsuranceDetails() {
           <Text style={[ui.sub, local.flex, { color: t.text }]}>Leave out prices and amounts</Text>
           <Switch value={hideCosts} onValueChange={setHideCosts} accessibilityLabel="Leave out prices and amounts" />
         </View>
+        {asset.kind === 'home' ? (
+          <View style={local.opt}>
+            <Text style={[ui.sub, local.flex, { color: t.text }]}>{items ? `Add the home inventory (${items} item${items === 1 ? '' : 's'})` : 'Add the home inventory (empty so far)'}</Text>
+            <Switch value={withInventory} onValueChange={setWithInventory} accessibilityLabel="Add the home inventory" />
+          </View>
+        ) : null}
         <View style={local.opt}>
           <Text style={[ui.sub, local.flex, { color: t.text }]}>Add photos of the place, claims and appliances</Text>
           <Switch value={withPhotos} onValueChange={setWithPhotos} accessibilityLabel="Add photos" />

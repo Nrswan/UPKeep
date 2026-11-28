@@ -15,6 +15,7 @@ import type {
   Claim,
   Contact,
   HomeDoc,
+  InventoryItem,
   Member,
   Policy,
   ProJob,
@@ -76,6 +77,7 @@ type State = {
   members: Member[];
   chores: Chore[];
   choreLogs: ChoreLog[];
+  inventory: InventoryItem[];
   hydrated: boolean;
 
   addAsset: (input: {
@@ -146,6 +148,10 @@ type State = {
   updateClaim: (id: string, patch: Partial<Omit<Claim, 'id'>>) => void;
   removeClaim: (id: string) => void;
 
+  addItem: (input: Omit<InventoryItem, 'id'>) => string;
+  updateItem: (id: string, patch: Partial<Omit<InventoryItem, 'id'>>) => void;
+  removeItem: (id: string) => void;
+
   addMember: (input: Omit<Member, 'id'>) => string;
   updateMember: (id: string, patch: Partial<Omit<Member, 'id'>>) => void;
   /** Their chores become open to anyone. */
@@ -181,6 +187,7 @@ const defaults = {
   members: [] as Member[],
   chores: [] as Chore[],
   choreLogs: [] as ChoreLog[],
+  inventory: [] as InventoryItem[],
   settings: { remindersOn: true, leadDays: 7 } as Settings,
 };
 
@@ -234,6 +241,7 @@ export const useStore = create<State>()(
           docs: s.docs.map((d) => (d.assetId === id ? { ...d, assetId: undefined } : d)),
           policies: s.policies.map((p) => (p.assetId === id ? { ...p, assetId: undefined } : p)),
           claims: s.claims.map((c) => (c.assetId === id ? { ...c, assetId: undefined } : c)),
+          inventory: s.inventory.map((i) => (i.assetId === id ? { ...i, assetId: undefined } : i)),
         })),
 
       addTask: (input) => {
@@ -457,6 +465,14 @@ export const useStore = create<State>()(
       updateClaim: (id, patch) => set((s) => ({ claims: s.claims.map((c) => (c.id === id ? { ...c, ...patch } : c)) })),
       removeClaim: (id) => set((s) => ({ claims: s.claims.filter((c) => c.id !== id) })),
 
+      addItem: (input) => {
+        const id = newId();
+        set((s) => ({ inventory: [...s.inventory, { ...input, name: input.name.trim(), id }] }));
+        return id;
+      },
+      updateItem: (id, patch) => set((s) => ({ inventory: s.inventory.map((i) => (i.id === id ? { ...i, ...patch } : i)) })),
+      removeItem: (id) => set((s) => ({ inventory: s.inventory.filter((i) => i.id !== id) })),
+
       addMember: (input) => {
         const id = newId();
         set((s) => ({ members: [...s.members, { ...input, name: input.name.trim(), id }] }));
@@ -529,6 +545,7 @@ export const useStore = create<State>()(
         members,
         chores,
         choreLogs,
+        inventory,
         settings,
       }) => ({
         assets,
@@ -548,6 +565,7 @@ export const useStore = create<State>()(
         members,
         chores,
         choreLogs,
+        inventory,
         settings,
       }),
       onRehydrateStorage: () => () => {

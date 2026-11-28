@@ -7,6 +7,7 @@
     "@expo/vector-icons": "^15.1.1",
     "@react-native-async-storage/async-storage": "^2.2.0",
     "expo": "~58.0.23",
+    "expo-calendar": "~58.0.6",
     "expo-constants": "~58.0.15",
     "expo-document-picker": "~58.0.4",
     "expo-file-system": "~58.0.13",
@@ -37,7 +38,7 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "test": "node --import ./tests/ts-resolve.mjs --test tests/due.test.mjs tests/specs.test.mjs tests/diy.test.mjs tests/extras.test.mjs tests/handoff.test.mjs tests/household.test.mjs",
+    "test": "node --import ./tests/ts-resolve.mjs --test tests/due.test.mjs tests/specs.test.mjs tests/diy.test.mjs tests/extras.test.mjs tests/handoff.test.mjs tests/household.test.mjs tests/findit.test.mjs",
     "typecheck": "tsc --noEmit"
   },
   "private": true

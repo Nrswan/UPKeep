@@ -1,12 +1,13 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, Stack } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { lockHousehold, MemberChip, MemberDot, useOwnerGate } from '../components/HouseholdBits';
 import { Mascot } from '../components/Mascot';
 import { Button, Card, Screen, SectionTitle, styles as ui } from '../components/ui';
-import { choreDue, repeatLabel, starsThisWeek } from '../lib/chores';
+import { CHORE_HOURS, choreDue, DEFAULT_CHORE_HOUR, repeatLabel, starsThisWeek } from '../lib/chores';
+import { ensurePermission } from '../lib/reminders';
 import { todayStr } from '../lib/due';
 import { useStore } from '../lib/store';
 import { useTheme } from '../lib/theme';
@@ -25,11 +26,26 @@ export default function ChoresScreen() {
   const chores = useStore((s) => s.chores);
   const logs = useStore((s) => s.choreLogs);
   const toggle = useStore((s) => s.toggleChoreDone);
+  const remindOn = useStore((s) => s.settings.choreReminders !== false);
+  const hour = useStore((s) => s.settings.choreHour ?? DEFAULT_CHORE_HOUR);
+  const remindersOn = useStore((s) => s.settings.remindersOn);
+  const updateSettings = useStore((s) => s.updateSettings);
+  const [remindNote, setRemindNote] = useState('');
   const { gate, modal, locked, hasPin } = useOwnerGate();
   const [who, setWho] = useState<string | null>(null);
   const today = todayStr();
 
   const stars = starsThisWeek(logs, today);
+
+  const toggleRemind = (on: boolean) =>
+    gate(async () => {
+      setRemindNote('');
+      if (on && !(await ensurePermission())) {
+        setRemindNote('Notifications are blocked for this app in your phone settings.');
+        return;
+      }
+      updateSettings({ choreReminders: on });
+    });
   const me = members.find((m) => m.id === who);
   // A person sees their own chores and the ones anyone can do.
   const mine = chores.filter((c) => !me || !c.memberId || c.memberId === me.id);
@@ -105,6 +121,27 @@ export default function ChoresScreen() {
       })}
 
       <Button icon="add" label="Add a chore" onPress={() => gate(() => router.push('/chore'))} />
+
+      {chores.length ? (
+        <Card style={local.remind}>
+          <View style={local.remindRow}>
+            <Text style={[ui.title, local.flex, { color: t.text }]}>Daily chore reminder</Text>
+            <Switch value={remindOn} onValueChange={toggleRemind} accessibilityLabel="Daily chore reminder" />
+          </View>
+          {remindOn ? (
+            <>
+              <Text style={[ui.sub, { color: t.sub }]}>One notification on days chores are due, listing who does what.</Text>
+              <View style={ui.row}>
+                {CHORE_HOURS.map((h) => (
+                  <Button key={h.hour} small kind={hour === h.hour ? 'primary' : 'plain'} label={h.label} onPress={() => gate(() => updateSettings({ choreHour: h.hour }))} />
+                ))}
+              </View>
+              {!remindersOn ? <Text style={[ui.sub, { color: t.warn }]}>Reminders are off in Settings, so this will not send until they are back on.</Text> : null}
+            </>
+          ) : null}
+          {remindNote ? <Text style={[ui.sub, { color: t.danger }]}>{remindNote}</Text> : null}
+        </Card>
+      ) : null}
       <Button kind="plain" icon="people-outline" label="Household and PIN" onPress={() => gate(() => router.push('/household'))} />
       {hasPin && !locked ? <Button kind="plain" icon="lock-closed-outline" label="Lock owner changes" onPress={lockHousehold} /> : null}
       {modal}
@@ -171,4 +208,7 @@ const local = StyleSheet.create({
   title: { fontSize: 16, fontWeight: '600' },
   struck: { textDecorationLine: 'line-through', opacity: 0.6 },
   meta: { fontSize: 12, fontWeight: '600' },
+  remind: { gap: 10 },
+  remindRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  flex: { flex: 1 },
 });
