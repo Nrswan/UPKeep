@@ -113,6 +113,8 @@ export default function SettingsScreen() {
 
   return (
     <Screen>
+      <Button kind="plain" icon="help-circle-outline" label="How to use the app" onPress={() => router.push('/guide')} />
+
       <SectionTitle>Reminders</SectionTitle>
       <Card style={local.gap}>
         <View style={local.between}>

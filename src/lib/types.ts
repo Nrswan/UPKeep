@@ -270,6 +270,8 @@ export type Settings = {
   remindersOn: boolean;
   /** Four digit code that protects changes to chores and people. */
   householdPin?: string;
+  /** True once the quick guide has been finished or skipped. */
+  guideSeen?: boolean;
   /** Daily chore reminder. Blank means on. */
   choreReminders?: boolean;
   /** Hour of the day (0 to 23) for the chore reminder. Blank means 4 PM. */

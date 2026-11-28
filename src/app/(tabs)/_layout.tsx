@@ -39,6 +39,13 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
+        name="insurance"
+        options={{
+          title: 'Insurance',
+          tabBarIcon: ({ focused, size }) => <Ionicons name="umbrella-outline" color={focused ? t.primary : t.sub} size={size} />,
+        }}
+      />
+      <Tabs.Screen
         name="pros"
         options={{
           title: 'Pros',

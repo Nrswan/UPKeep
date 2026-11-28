@@ -1,8 +1,8 @@
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { router } from 'expo-router';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Button, Card, Empty, IconBadge, Screen, SectionTitle, styles as ui } from '../components/ui';
+import { Button, Card, Empty, IconBadge, Screen, SectionTitle, styles as ui } from './ui';
 import { dialable } from '../lib/contacts';
 import { money } from '../lib/diy';
 import { formatDate, todayStr } from '../lib/due';
@@ -21,13 +21,18 @@ const AFTER_DAMAGE = [
   'Do not throw out damaged things until the adjuster says it is OK.',
 ];
 
-export default function InsuranceScreen() {
+/**
+ * Policies, claims and the insurance summary. The Insurance tab shows every
+ * home and vehicle. A home's page opens it for just that place.
+ */
+export function InsuranceView({ assetId }: { assetId?: string }) {
   const t = useTheme();
-  const { assetId } = useLocalSearchParams<{ assetId?: string }>();
   const allPolicies = useStore((s) => s.policies);
   const allClaims = useStore((s) => s.claims);
   const assets = useStore((s) => s.assets);
   const asset = assets.find((a) => a.id === assetId);
+  const docCount = useStore((s) => (assetId ? s.docs.filter((d) => d.assetId === assetId).length : s.docs.length));
+  const itemCount = useStore((s) => (assetId ? s.inventory.filter((i) => i.assetId === assetId).length : s.inventory.length));
   const today = todayStr();
 
   const policies = assetId ? allPolicies.filter((p) => p.assetId === assetId) : allPolicies;
@@ -38,7 +43,24 @@ export default function InsuranceScreen() {
 
   return (
     <Screen>
-      <Stack.Screen options={{ title: asset ? `Insurance  ·  ${asset.name}` : 'Insurance' }} />
+      <View style={ui.row}>
+        <Button
+          small
+          kind="plain"
+          icon="folder-outline"
+          label={`Documents${docCount ? ` (${docCount})` : ''}`}
+          onPress={() => router.push({ pathname: '/docs', params: assetId ? { assetId } : {} })}
+        />
+        {!asset || asset.kind === 'home' ? (
+          <Button
+            small
+            kind="plain"
+            icon="cube-outline"
+            label={`Home inventory${itemCount ? ` (${itemCount})` : ''}`}
+            onPress={() => router.push({ pathname: '/inventory', params: assetId ? { assetId } : {} })}
+          />
+        ) : null}
+      </View>
 
       <SectionTitle>Policies{yearly ? `  ·  ${money(yearly, false)} a year` : ''}</SectionTitle>
       {policies.length === 0 ? (

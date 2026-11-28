@@ -219,7 +219,7 @@ export default function AssetDetail() {
                 {docCount} document{docCount === 1 ? '' : 's'}
               </Text>
               <View style={ui.row}>
-                <Button small kind="plain" icon="umbrella-outline" label="Insurance" onPress={() => router.push({ pathname: '/insurance', params: { assetId: asset.id } })} />
+                <Button small kind="plain" icon="umbrella-outline" label="Insurance" onPress={() => router.push({ pathname: '/insurance-for', params: { assetId: asset.id } })} />
                 <Button small kind="plain" icon="folder-outline" label="Documents" onPress={() => router.push({ pathname: '/docs', params: { assetId: asset.id } })} />
                 {asset.kind === 'home' ? (
                   <Button small kind="plain" icon="cube-outline" label="Inventory" onPress={() => router.push({ pathname: '/inventory', params: { assetId: asset.id } })} />
