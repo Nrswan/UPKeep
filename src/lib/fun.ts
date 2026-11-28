@@ -67,11 +67,30 @@ export const TIPS: string[] = [
   'Pour a bucket of water into floor drains and unused tubs once in a while so the trap does not dry out.',
   'Before a trip, shut off the water to the washing machine. A burst hose while you are away is costly.',
   'A dab of bar soap on a sticky wooden drawer runner makes it slide again.',
+  'Test smoke and carbon monoxide alarms once a month by holding the test button until they beep.',
+  'Most smoke alarms need to be replaced every 10 years. The date is printed on the back.',
+  'Clean the gutters in fall and spring so rain runs away from the house instead of into the walls.',
+  'Make sure the ground slopes away from your foundation so water does not pool against it.',
+  'Drain a few gallons from the water heater once a year to flush out sediment.',
+  'Unhook garden hoses before the first freeze so the outdoor faucet does not crack.',
+  'Rotate your tires every 5,000 to 7,500 miles so they wear evenly and last longer.',
+  'Replace wiper blades when they start to streak. Cheap blades are better than no blades in a storm.',
+  'A rattle under the car is often a loose heat shield. It is cheap to fix before it falls off.',
+  'Clean the coils on the back or bottom of your fridge once a year so it runs cooler and cheaper.',
+  'Pull the hair out of slow bathroom drains before you reach for harsh drain cleaner.',
+  'Walk your house with your phone once a year and video every room. It helps a lot with an insurance claim.',
+  'Caulk around tubs and showers when it cracks or peels. Water behind tile is a much bigger repair.',
+  'Run your garbage disposal with cold water, not hot, so grease firms up and gets chopped.',
+  'Keep a basic kit handy: flashlight, plunger, adjustable wrench, tape measure and a box of assorted screws.',
+  'Ask Home-E in the search bar, like "what size is my furnace filter." It checks everything you saved.',
+  'Save the paint color code for each room under Things I buy. Touch-ups will match.',
+  'Store important papers in Documents so you can find your deed or policy in a hurry.',
 ];
 
 /** Same tip all day, a different one each day. */
 export function tipOfDay(date: string): string {
   const [y, m, d] = date.split('-').map(Number);
-  const day = Math.floor((Date.UTC(y, m - 1, d) - Date.UTC(y, 0, 0)) / 86400000);
-  return TIPS[(day + y) % TIPS.length];
+  // Days since 1970, so each day moves to the next tip and every tip shows before any repeat.
+  const day = Math.floor(Date.UTC(y, m - 1, d) / 86400000);
+  return TIPS[day % TIPS.length];
 }

@@ -162,3 +162,13 @@ test('backups carry the inventory and its photos', () => {
   const back = parseBackup(buildBackup(full, {}, 'now'));
   assert.equal(back.data.inventory.length, 5);
 });
+
+test('tip of the day: a new tip every day and no repeats until all are shown', async () => {
+  const { tipOfDay, TIPS } = await import('../src/lib/fun.ts');
+  const { addDays } = await import('../src/lib/due.ts');
+  const seen = new Set();
+  for (let i = 0; i < TIPS.length; i++) seen.add(tipOfDay(addDays('2026-12-30', i)));
+  assert.equal(seen.size, TIPS.length);
+  assert.equal(tipOfDay('2026-12-30'), tipOfDay(addDays('2026-12-30', TIPS.length)));
+  assert.ok(TIPS.length >= 40);
+});

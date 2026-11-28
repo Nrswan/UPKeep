@@ -6,12 +6,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { GettingStarted } from '../../components/GettingStarted';
 import { Mascot, type Mood } from '../../components/Mascot';
+import { SecretThanks } from '../../components/SecretThanks';
 import { TaskRow } from '../../components/TaskRow';
 import { Button, Card, Empty, IconBadge, SectionTitle, styles as ui } from '../../components/ui';
 import { MASCOT_NAME } from '../../lib/brand';
-import { todayStr, warrantyInfo } from '../../lib/due';
+import { warrantyInfo } from '../../lib/due';
 import { choreDue } from '../../lib/chores';
 import { renewalInfo } from '../../lib/insurance';
+import { useToday } from '../../lib/useToday';
 import { greeting, healthLabel, healthScore, level, tipOfDay } from '../../lib/fun';
 import { useStore } from '../../lib/store';
 import { gradients, useTheme } from '../../lib/theme';
@@ -105,7 +107,7 @@ export default function HomeScreen() {
   const choreLogs = useStore((s) => s.choreLogs);
   const inventory = useStore((s) => s.inventory);
   const season = useCurrentSeason();
-  const today = todayStr();
+  const today = useToday();
 
   if (!hasAssets) {
     return (
@@ -278,7 +280,7 @@ export default function HomeScreen() {
               </View>
 
               <Card style={local.tip}>
-                <Mascot mood="happy" size={52} />
+                <SecretThanks size={52} />
                 <View style={local.flex}>
                   <Text style={[ui.label, { color: t.sub }]}>{MASCOT_NAME.toUpperCase()}'S TIP OF THE DAY</Text>
                   <Text style={[local.tipText, { color: t.text }]}>{tipOfDay(today)}</Text>
