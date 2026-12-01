@@ -4,6 +4,7 @@ import { Switch, Text, View } from 'react-native';
 
 import { ChoiceGrid, Pills, PlacePicker } from '../components/ChoiceGrid';
 import { PhotoStrip } from '../components/PhotoStrip';
+import { fill, ScanButton } from '../components/ScanButton';
 import { Button, confirmAction, DateStepper, Field, Screen, SectionTitle, styles as ui, toNumber } from '../components/ui';
 import { addMonths, todayStr } from '../lib/due';
 import { policyTypesFor } from '../lib/insurance';
@@ -87,6 +88,22 @@ export default function PolicyForm() {
       <ChoiceGrid label="Kind of policy" options={policyTypesFor(kind)} value={type} onChange={setType} />
       {type ? (
         <>
+          <ScanButton
+            kind="card"
+            onPhoto={(n) => setPhotos((p) => [...p, n])}
+            onFields={(f) => {
+              const filled: string[] = [];
+              fill(filled, 'company', company, f.company, setCompany);
+              fill(filled, 'policy number', policyNumber, f.policyNumber, setPolicyNumber);
+              fill(filled, 'claims phone', claimsPhone, f.phone, setClaimsPhone);
+              if (f.expires && f.expires >= todayStr()) {
+                setHasRenewal(true);
+                setRenewsAt(f.expires);
+                filled.push('renewal date');
+              }
+              return filled;
+            }}
+          />
           <Field label="Insurance company" value={company} onChangeText={setCompany} placeholder="State Farm, USAA, Progressive" autoCapitalize="words" />
           <Field label="Policy number" value={policyNumber} onChangeText={setPolicyNumber} placeholder="On your ID card or declarations page" autoCapitalize="characters" autoCorrect={false} />
           <Field label="Claims phone number" value={claimsPhone} onChangeText={setClaimsPhone} placeholder="The number to call when something happens" keyboardType="phone-pad" />

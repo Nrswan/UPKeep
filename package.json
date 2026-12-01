@@ -8,6 +8,7 @@
     "@react-native-async-storage/async-storage": "^2.2.0",
     "expo": "~58.0.23",
     "expo-calendar": "~58.0.6",
+    "expo-camera": "~58.0.14",
     "expo-constants": "~58.0.15",
     "expo-document-picker": "~58.0.4",
     "expo-file-system": "~58.0.13",
@@ -20,6 +21,7 @@
     "expo-router": "~58.0.30",
     "expo-sharing": "~58.0.22",
     "expo-status-bar": "~58.0.4",
+    "expo-text-extractor": "^2.0.0",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-native": "0.88.1",
@@ -38,7 +40,7 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "test": "node --import ./tests/ts-resolve.mjs --test tests/due.test.mjs tests/specs.test.mjs tests/diy.test.mjs tests/extras.test.mjs tests/handoff.test.mjs tests/household.test.mjs tests/findit.test.mjs tests/power.test.mjs",
+    "test": "node --import ./tests/ts-resolve.mjs --test tests/due.test.mjs tests/specs.test.mjs tests/diy.test.mjs tests/extras.test.mjs tests/handoff.test.mjs tests/household.test.mjs tests/findit.test.mjs tests/power.test.mjs tests/scan.test.mjs",
     "typecheck": "tsc --noEmit"
   },
   "private": true

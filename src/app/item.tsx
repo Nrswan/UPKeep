@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { ChoiceGrid, Pills, PlacePicker } from '../components/ChoiceGrid';
 import { PhotoStrip } from '../components/PhotoStrip';
+import { fill, ScanButton } from '../components/ScanButton';
 import { Button, confirmAction, DateStepper, Field, Screen, SectionTitle, styles as ui, toNumber } from '../components/ui';
 import { todayStr } from '../lib/due';
 import { INVENTORY_CATEGORIES, INVENTORY_ROOMS, inventoryCategory, LIMIT_HINT, LIMITED_CATEGORIES, roomLabel } from '../lib/inventory';
@@ -111,6 +112,33 @@ export default function ItemForm() {
       {category ? (
         <>
           <PhotoStrip files label="Photos: the item, its serial plate and the receipt" photos={photos} onChange={setPhotos} />
+          <View style={local.scans}>
+            <ScanButton
+              kind="label"
+              onPhoto={(n) => setPhotos((p) => [...p, n])}
+              onFields={(f) => {
+                const filled: string[] = [];
+                fill(filled, 'brand', brand, f.brand, setBrand);
+                fill(filled, 'model', model, f.model, setModel);
+                fill(filled, 'serial number', serial, f.serial, setSerial);
+                return filled;
+              }}
+            />
+            <ScanButton
+              kind="receipt"
+              onPhoto={(n) => setPhotos((p) => [...p, n])}
+              onFields={(f) => {
+                const filled: string[] = [];
+                fill(filled, 'price', price, f.total, setPrice);
+                if (f.date && !hasDate) {
+                  setHasDate(true);
+                  setBoughtAt(f.date);
+                  filled.push('date');
+                }
+                return filled;
+              }}
+            />
+          </View>
           <Field label="What is it?" value={name} onChangeText={setName} placeholder={cat?.examples.split(',')[0] ?? 'Name it'} autoCapitalize="sentences" />
           <View style={local.two}>
             <View style={local.flex}>
@@ -182,5 +210,6 @@ export default function ItemForm() {
 
 const local = StyleSheet.create({
   two: { flexDirection: 'row', gap: 10 },
+  scans: { gap: 4 },
   flex: { flex: 1 },
 });

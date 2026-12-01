@@ -5,7 +5,7 @@ import { Alert, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Banner, BannerStat } from '../../components/Banner';
 import { SpecFields, SpecList } from '../../components/SpecFields';
-import { PowerCard } from '../../components/PowerCard';
+import { PowerCard, ScheduleFixCard } from '../../components/PowerCard';
 import { RecallCard } from '../../components/RecallCard';
 import { PurchaseCard } from '../../components/PurchaseCard';
 import { TaskRow } from '../../components/TaskRow';
@@ -149,6 +149,7 @@ export default function AssetDetail() {
       </View>
 
       {asset.kind === 'vehicle' && !asset.power ? <PowerCard asset={asset} /> : null}
+      {asset.kind === 'vehicle' ? <ScheduleFixCard asset={asset} /> : null}
 
       <Card style={local.gap}>
         <Text style={[ui.label, { color: t.sub }]}>GOOD TO KNOW</Text>

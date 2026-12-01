@@ -5,6 +5,7 @@ import { Alert, StyleSheet, Text, View } from 'react-native';
 import { Banner } from '../../components/Banner';
 import { IdentifyGuide } from '../../components/IdentifyGuide';
 import { PhotoStrip } from '../../components/PhotoStrip';
+import { fill, ScanButton } from '../../components/ScanButton';
 import { TaskRow } from '../../components/TaskRow';
 import { Button, Card, Empty, Field, Screen, SectionTitle, styles as ui } from '../../components/ui';
 import { applianceLook, findCategory, UNSURE } from '../../lib/appliances';
@@ -151,6 +152,25 @@ export default function ApplianceDetail() {
         </Card>
       )}
 
+      <ScanButton
+        kind="label"
+        onPhoto={(n) => updateAppliance(item.id, { photos: [...item.photos, n] })}
+        onFields={(f) => {
+          const filled: string[] = [];
+          if (editing) {
+            fill(filled, 'brand', brand, f.brand, setBrand);
+            fill(filled, 'model', model, f.model, setModel);
+            fill(filled, 'serial number', serial, f.serial, setSerial);
+          } else {
+            const patch: { brand?: string; model?: string; serial?: string } = {};
+            if (f.brand && !item.brand) (patch.brand = f.brand), filled.push('brand');
+            if (f.model && !item.model) (patch.model = f.model), filled.push('model');
+            if (f.serial && !item.serial) (patch.serial = f.serial), filled.push('serial number');
+            if (filled.length) updateAppliance(item.id, patch);
+          }
+          return filled;
+        }}
+      />
       <SectionTitle>Photos ({item.photos.length})</SectionTitle>
       <PhotoStrip label="The unit, its rating plate, filters or anything worth remembering" photos={item.photos} onChange={setPhotos} size={96} />
 

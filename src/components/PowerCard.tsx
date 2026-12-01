@@ -5,8 +5,15 @@ import { guessPower, POWER_OPTIONS, powerLabel } from '../lib/powertrain';
 import { listText, powerChanges } from '../lib/presets';
 import { useStore } from '../lib/store';
 import { useTheme } from '../lib/theme';
-import type { Asset, Power } from '../lib/types';
+import type { Asset, LogEntry, Power, Task } from '../lib/types';
 import { Card, confirmAction, styles as ui } from './ui';
+
+/** Starter tasks to remove or add so a vehicle's schedule fits its power and brand. */
+export function changesFor(asset: Asset, power: Power, tasks: Task[], logs: LogEntry[]) {
+  const mine = tasks.filter((t) => t.assetId === asset.id && !t.applianceId);
+  const logged = new Set(logs.filter((l) => l.assetId === asset.id).map((l) => l.taskId));
+  return powerChanges(mine, logged, power, asset.make);
+}
 
 /**
  * Sets a vehicle's power and fixes its starter tasks to match. Saves the power
@@ -20,10 +27,8 @@ export function useApplyPower() {
   const removeTask = useStore((s) => s.removeTask);
 
   return (asset: Asset, power: Power, after?: () => void) => {
-    updateAsset(asset.id, { power });
-    const mine = tasks.filter((t) => t.assetId === asset.id && !t.applianceId);
-    const logged = new Set(logs.filter((l) => l.assetId === asset.id).map((l) => l.taskId));
-    const c = powerChanges(mine, logged, power);
+    updateAsset(asset.id, { power, keepTasks: undefined });
+    const c = changesFor(asset, power, tasks, logs);
     if (!c.remove.length && !c.add.length) {
       after?.();
       return;
@@ -85,3 +90,47 @@ const local = StyleSheet.create({
   choice: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 999, borderWidth: 1.5, paddingHorizontal: 12, minHeight: 38 },
   label: { fontSize: 14, fontWeight: '700' },
 });
+
+/**
+ * Shown when a vehicle's power is set but its schedule still has starter
+ * tasks that do not fit, like the general transmission task on a Prius.
+ * This happens for vehicles added before brand-specific hybrid schedules.
+ */
+export function ScheduleFixCard({ asset }: { asset: Asset }) {
+  const t = useTheme();
+  const tasks = useStore((s) => s.tasks);
+  const logs = useStore((s) => s.logs);
+  const updateAsset = useStore((s) => s.updateAsset);
+  const apply = useApplyPower();
+  if (!asset.power || asset.keepTasks) return null;
+  const c = changesFor(asset, asset.power, tasks, logs);
+  if (!c.remove.length) return null;
+  const brand = asset.make ? `${asset.make} ` : '';
+  return (
+    <Card style={local.card}>
+      <Text style={[ui.title, { color: t.text }]}>Schedule update</Text>
+      <Text style={[ui.sub, { color: t.text }]}>
+        {`${listText(c.remove.map((r) => `"${r.title}"`))} ${c.remove.length === 1 ? 'is' : 'are'} not on the schedule for a ${brand}${powerLabel(asset.power).toLowerCase()}.`}
+        {c.add.length ? ` We would swap in ${listText(c.add.map((a) => `"${a.title}"`))}.` : ''}
+      </Text>
+      <View style={local.grid}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Update my schedule"
+          onPress={() => apply(asset, asset.power!)}
+          style={[local.choice, { backgroundColor: t.okBg, borderColor: t.primary }]}
+        >
+          <Text style={[local.label, { color: t.primary }]}>Update my schedule</Text>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Keep my tasks"
+          onPress={() => updateAsset(asset.id, { keepTasks: true })}
+          style={[local.choice, { backgroundColor: t.muted, borderColor: 'transparent' }]}
+        >
+          <Text style={[local.label, { color: t.text }]}>Keep my tasks</Text>
+        </Pressable>
+      </View>
+    </Card>
+  );
+}

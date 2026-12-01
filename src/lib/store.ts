@@ -94,7 +94,7 @@ type State = {
     /** Homes only. Each one is created along with its upkeep tasks. */
     appliances?: { category: string; option: string }[];
   }) => string;
-  updateAsset: (id: string, patch: Partial<Pick<Asset, 'name' | 'mileage' | 'photo' | 'year' | 'make' | 'model' | 'power' | 'facts' | 'rental'>>) => void;
+  updateAsset: (id: string, patch: Partial<Pick<Asset, 'name' | 'mileage' | 'photo' | 'year' | 'make' | 'model' | 'power' | 'keepTasks' | 'facts' | 'rental'>>) => void;
   removeAsset: (id: string) => void;
 
   addTask: (input: Omit<Task, 'id' | 'startAt' | 'startMiles'>) => string;

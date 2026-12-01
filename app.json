@@ -24,7 +24,10 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.nickswanson.yourhomee"
+      "package": "com.nickswanson.yourhomee",
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -37,7 +40,7 @@
         "expo-image-picker",
         {
           "photosPermission": "Your Home-E uses your photos so you can attach pictures of receipts, warranties and the things you maintain.",
-          "cameraPermission": "Your Home-E uses the camera so you can take pictures of receipts, warranties and the things you maintain.",
+          "cameraPermission": "Your Home-E uses the camera to scan VIN barcodes and take pictures of receipts, labels and the things you maintain.",
           "microphonePermission": false
         }
       ],
@@ -48,6 +51,15 @@
           "calendarPermission": "Your Home-E adds upcoming maintenance to your calendar when you ask it to.",
           "writeOnlyCalendarPermission": "Your Home-E adds upcoming maintenance to your calendar when you ask it to.",
           "remindersPermission": false
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Your Home-E uses the camera to scan VIN barcodes and take pictures of receipts, labels and the things you maintain.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "barcodeScannerEnabled": true
         }
       ]
     ],

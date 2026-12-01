@@ -14,6 +14,8 @@ export type Asset = {
   model?: string;
   /** Vehicles only. Blank on vehicles added before this was asked. */
   power?: Power;
+  /** The owner chose to keep starter tasks that do not match the power or brand. */
+  keepTasks?: boolean;
   /** File name of a photo saved by lib/photos.ts. */
   photo?: string;
   /** Handy facts, such as where the water shutoff is or the tire size. */
@@ -275,6 +277,10 @@ export type Settings = {
   remindersOn: boolean;
   /** Four digit code that protects changes to chores and people. */
   householdPin?: string;
+  /** Local date (YYYY-MM-DD) of the last backup made in Settings. */
+  lastBackupAt?: string;
+  /** The daily job skipped today, so the home screen shows the next one. */
+  skippedJobs?: { date: string; keys: string[] };
   /** True once the quick guide has been finished or skipped. */
   guideSeen?: boolean;
   /** Daily chore reminder. Blank means on. */

@@ -10,6 +10,7 @@ import { SHORT_NOTICE } from '../../lib/legal';
 import { removePhotos } from '../../lib/photos';
 import { DEVELOPER_NAME, TIP_LINKS } from '../../lib/tip';
 import { describeBackup, pickData } from '../../lib/backup';
+import { todayStr } from '../../lib/due';
 import { exportBackup, pickBackup, restorePhotos } from '../../lib/io';
 import { ensurePermission, sendTestReminder } from '../../lib/reminders';
 import { useStore } from '../../lib/store';
@@ -61,6 +62,7 @@ export default function SettingsScreen() {
     setBackupNote('');
     try {
       const res = await exportBackup(pickData(useStore.getState()), withPhotos);
+      updateSettings({ lastBackupAt: todayStr() });
       setBackupNote(
         res.missing > 0
           ? `Backup made. ${res.missing} ${res.missing === 1 ? 'photo was' : 'photos were'} missing and left out.`

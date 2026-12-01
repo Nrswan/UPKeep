@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { Pressable, SectionList, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { DailyJobCard } from '../../components/DailyJobCard';
 import { GettingStarted } from '../../components/GettingStarted';
 import { Mascot, type Mood } from '../../components/Mascot';
 import { SecretThanks } from '../../components/SecretThanks';
@@ -193,6 +194,7 @@ export default function HomeScreen() {
                   Search, like furnace filter size
                 </Text>
               </Pressable>
+              <DailyJobCard />
               <Card style={local.health}>
                 <View style={[local.ring, { borderColor: scoreColor }]}>
                   <Text style={[local.score, { color: scoreColor }]}>{score}</Text>
@@ -287,7 +289,6 @@ export default function HomeScreen() {
                 </View>
               </Card>
 
-              <GettingStarted />
             </View>
           </View>
         }

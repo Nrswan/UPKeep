@@ -61,11 +61,71 @@ export const PRESETS: Record<AssetKind, Preset[]> = {
   ],
 };
 
-/** Starter tasks that fit a vehicle with this kind of power. */
-export function presetsFor(kind: AssetKind, power?: Power): Preset[] {
+const GENERIC_TRANSMISSION = 'Change transmission fluid';
+
+/**
+ * The hybrid transmission task, by brand. Hybrid transmissions work very
+ * differently from a regular automatic, and each brand schedules them
+ * differently. From the owner's manuals and maintenance guides:
+ *
+ * Toyota and Lexus: no replacement on the normal schedule, inspection only.
+ * Ford and Lincoln: replace at 150,000 miles, or every 30,000 when towing.
+ * Hyundai, Kia and Genesis: "No service required" on the normal schedule.
+ * Honda and Acura: replace when the Maintenance Minder shows code 3.
+ *
+ * Returns null when the brand has no task at all.
+ */
+export function hybridTransmission(make?: string): Preset | null | undefined {
+  const m = (make ?? '').trim().toLowerCase();
+  if (m === 'toyota' || m === 'lexus') {
+    return {
+      title: 'Inspect hybrid transmission fluid',
+      everyMonths: 72,
+      everyMiles: 60000,
+      only: ['hybrid', 'plugin'],
+      note: 'Toyota and Lexus do not schedule a fluid change for normal driving. Have it looked at during service. It needs changing if you tow or drive in severe conditions.',
+    };
+  }
+  if (m === 'ford' || m === 'lincoln') {
+    return {
+      title: 'Change hybrid transmission fluid',
+      everyMiles: 150000,
+      only: ['hybrid', 'plugin'],
+      note: 'Ford schedules this at 150,000 miles. If you tow or drive in severe conditions, Ford says every 30,000 miles.',
+    };
+  }
+  if (m === 'hyundai' || m === 'kia' || m === 'genesis') return null;
+  if (m === 'honda' || m === 'acura') {
+    return {
+      title: 'Change transmission fluid at Maintenance Minder code 3',
+      everyMonths: 12,
+      only: ['hybrid', 'plugin'],
+      note: 'Honda decides this with the Maintenance Minder on your dash. This is a yearly reminder to look for code 3 and change the fluid when it shows.',
+    };
+  }
+  // Any other brand: undefined means keep the general task.
+  return undefined;
+}
+
+/** Brands whose hybrid transmission schedule replaces the general one. */
+const HYBRID_TRANSMISSION_TITLES = [
+  'Inspect hybrid transmission fluid',
+  'Change hybrid transmission fluid',
+  'Change transmission fluid at Maintenance Minder code 3',
+];
+
+/** Starter tasks that fit a vehicle with this kind of power and brand. */
+export function presetsFor(kind: AssetKind, power?: Power, make?: string): Preset[] {
   if (kind === 'home') return PRESETS.home;
   const p = power ?? 'gas';
-  return PRESETS.vehicle.filter((x) => !x.skip?.includes(p) && (!x.only || x.only.includes(p)));
+  const list = PRESETS.vehicle.filter((x) => !x.skip?.includes(p) && (!x.only || x.only.includes(p)));
+  if (p !== 'hybrid' && p !== 'plugin') return list;
+  const special = hybridTransmission(make);
+  if (special === undefined) return list;
+  const at = list.findIndex((x) => x.title === GENERIC_TRANSMISSION);
+  const out = list.filter((x) => x.title !== GENERIC_TRANSMISSION);
+  if (special) out.splice(at === -1 ? out.length : at, 0, special);
+  return out;
 }
 
 /** Whether a starter task begins switched on. */
@@ -88,16 +148,22 @@ export type PowerChanges = {
 export function powerChanges(
   tasks: { id: string; title: string }[],
   loggedTaskIds: Set<string>,
-  power: Power
+  power: Power,
+  make?: string
 ): PowerChanges {
-  const fits = presetsFor('vehicle', power);
+  const fits = presetsFor('vehicle', power, make);
   const fitTitles = new Set(fits.map((p) => p.title.toLowerCase()));
-  const allTitles = new Set(PRESETS.vehicle.map((p) => p.title.toLowerCase()));
+  const allTitles = new Set([...PRESETS.vehicle.map((p) => p.title), ...HYBRID_TRANSMISSION_TITLES].map((t) => t.toLowerCase()));
   const have = new Set(tasks.map((t) => t.title.toLowerCase()));
   return {
     remove: tasks.filter((t) => allTitles.has(t.title.toLowerCase()) && !fitTitles.has(t.title.toLowerCase()) && !loggedTaskIds.has(t.id)),
     // Only tasks that depend on power. A gas car that dropped "Rotate tires" by choice does not get it back.
-    add: fits.filter((p) => (p.only || p.skip) && presetStartsOn(p, power) && !have.has(p.title.toLowerCase())),
+    add: fits.filter(
+      (p) =>
+        (p.only || p.skip || HYBRID_TRANSMISSION_TITLES.includes(p.title) || p.title === GENERIC_TRANSMISSION) &&
+        presetStartsOn(p, power) &&
+        !have.has(p.title.toLowerCase())
+    ),
   };
 }
 

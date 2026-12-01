@@ -5,6 +5,7 @@ import { addMonths, describeMonths, formatDate, todayStr } from '../lib/due';
 import { useTheme } from '../lib/theme';
 import type { WarrantyItem } from '../lib/types';
 import { PhotoStrip } from './PhotoStrip';
+import { fill, ScanButton } from './ScanButton';
 import { Button, DateStepper, Field, styles as ui, toNumber } from './ui';
 
 export type WarrantyValues = Omit<WarrantyItem, 'id'>;
@@ -37,6 +38,17 @@ export function WarrantyForm({
 
   return (
     <>
+      <ScanButton
+        kind="receipt"
+        onPhoto={(n) => setPhotos((p) => [...p, n])}
+        onFields={(f) => {
+          const filled: string[] = [];
+          fill(filled, 'store', retailer, f.store, setRetailer);
+          fill(filled, 'price', price, f.total, setPrice);
+          if (f.date && f.date !== purchasedAt && purchasedAt === todayStr()) (setPurchasedAt(f.date), filled.push('date'));
+          return filled;
+        }}
+      />
       <Field label="Item" value={name} onChangeText={setName} placeholder="Dishwasher, water heater, roof" autoCapitalize="words" />
       <DateStepper label="Purchase or install date" value={purchasedAt} onChange={setPurchasedAt} />
 

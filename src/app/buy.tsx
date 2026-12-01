@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { PhotoStrip } from '../components/PhotoStrip';
+import { fill, ScanButton } from '../components/ScanButton';
 import { SpecFields } from '../components/SpecFields';
 import { Button, confirmAction, DateStepper, Empty, Field, Screen, styles as ui, toNumber } from '../components/ui';
 import { googleUrl } from '../lib/contacts';
@@ -114,6 +115,17 @@ export default function BuyForm() {
           <Field label="What is it?" value={name} onChangeText={setName} placeholder={cat.example} autoCapitalize="sentences" />
           <Field label="Brand" value={brand} onChangeText={setBrand} placeholder="Brand or maker" autoCapitalize="words" />
           <SpecFields labels={cat.fields} rows={specs} onChange={setSpecs} />
+          <ScanButton
+            kind="receipt"
+            onPhoto={(n) => setPhotos((p) => [...p, n])}
+            onFields={(f) => {
+              const filled: string[] = [];
+              fill(filled, 'store', store, f.store, setStore);
+              fill(filled, 'price', price, f.total, setPrice);
+              if (f.date && f.date !== date && date === todayStr()) (setDate(f.date), filled.push('date'));
+              return filled;
+            }}
+          />
           <Field label="Where you bought it" value={store} onChangeText={setStore} placeholder="Home Depot, Lowe's, AutoZone" autoCapitalize="words" />
           <Field label="Price (optional)" value={price} onChangeText={setPrice} placeholder="0.00" keyboardType="decimal-pad" />
           <DateStepper label="Date bought" value={date} onChange={setDate} />
